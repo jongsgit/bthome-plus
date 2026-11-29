@@ -47,27 +47,26 @@ class BTHPFlow(ConfigFlow,domain=DOMAIN):
         errors={}
         if user_input is not None:
             try:
-                async with asyncio.timeout(45):
-                    self._key,self._colors=await propose_pair(self.hass,self.address)
+                async with asyncio.timeout(60):
+                    key=getattr(self,"_key",None)
+                    if key is not None:
+                        try:
+                            await exchange(self.hass,self.address,key)
+                        except Exception:
+                            pass
+                        else:
+                            return self._finish_pair(key)
+                    key=await propose_pair(self.hass,self.address,self._remember_key)
+                    return self._finish_pair(key)
             except Exception as exc:
-                _LOGGER.warning("BTHP pairing proposal failed: %s",type(exc).__name__)
+                _LOGGER.warning("BTHP commissioning failed: %s: %s",type(exc).__name__,str(exc))
                 errors["base"]="cannot_connect"
-            else:
-                return await self.async_step_confirm()
         return self.async_show_form(step_id="pair",data_schema=vol.Schema({}),errors=errors)
 
-    async def async_step_confirm(self,user_input=None):
-        errors={}
-        if user_input is not None:
-            try:
-                async with asyncio.timeout(45):
-                    await exchange(self.hass,self.address,self._key)
-            except Exception as exc:
-                _LOGGER.warning("BTHP pairing confirmation failed: %s",type(exc).__name__)
-                errors["base"]="not_confirmed"
-            else:
-                key=self._key.hex()
-                self._key=None
-                return self.async_create_entry(title=f"{PROFILES[self.profile]['name']} {self.address[-5:]}",data={"address":self.address,"profile":self.profile,"bindkey":key})
-        return self.async_show_form(step_id="confirm",data_schema=vol.Schema({}),errors=errors,
-            description_placeholders={"colors":" → ".join(self._colors)})
+    def _remember_key(self,key):
+        self._key=key
+
+    def _finish_pair(self,key):
+        encoded=key.hex()
+        self._key=None
+        return self.async_create_entry(title=f"{PROFILES[self.profile]['name']} {self.address[-5:]}",data={"address":self.address,"profile":self.profile,"bindkey":encoded})

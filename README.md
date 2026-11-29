@@ -1,42 +1,23 @@
 # BTHome Plus (experimental)
 
-A local, bidirectional Bluetooth integration for Home Assistant, using standard unencrypted BTHome v2 sensor advertisements and a separate authenticated GATT service for device properties and commands. This is an independent experiment, not an official extension of BTHome or a Nordic Semiconductor product.
-
-[![Open in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=jongsgit&repository=bthome-plus&category=integration)
+Bidirectional Bluetooth for Home Assistant: standard BTHome v2 sensor advertisements and authenticated GATT control. Independent experimental project.
 
 ## Install
 
-Requires Home Assistant 2026.11 or newer and a compatible device running **BTHome Plus Tag firmware v0.2.0**. Use an active ESPHome Bluetooth Proxy or a connectable local Bluetooth adapter. No YAML, Samba, RTT or manual bindkey entry is required.
+Requires HA 2026.11+ and matching Tag firmware v0.3.0.
 
-1. Open the Marketplace link above, or go to **Settings → Marketplace → Add from link** and enter `https://github.com/jongsgit/bthome-plus`.
-2. Connect GitHub if prompted, choose Integration if necessary, and install BTHome Plus. Restart Home Assistant if requested.
-3. Open **Settings → Devices & services** and select the discovered BTHome Plus Tag. Alternatively select **Add integration → BTHome Plus (experimental)**.
-4. Hold the physical Tag button for five seconds and release. The RGB LED blinks blue. Select Submit.
-5. Compare all six LED colors with the sequence displayed by HA. The Tag repeats the sequence with a long pause. **Only if they match**, briefly press and release the Tag button, then select Submit in HA.
-6. HA verifies an authenticated PING before saving the entry. The device's entities are available in the device page.
+1. In Settings → Marketplace, add https://github.com/jongsgit/bthome-plus and install/update BTHome Plus. Restart HA if requested.
+2. Power a new/unpaired Tag. Select **Add** on the discovered BTHome Plus device and **Submit**. Automatic commissioning completes in one flow with no Tag button press, color comparison, YAML or bindkey entry.
+3. The device exposes temperature, humidity, pressure, voltage, acceleration, button events and RGB LED control.
 
-If the sequence differs, cancel and start again. If the two-minute window expires, reopen it. To commission again after a full device erase, remove the existing HA config entry, then repeat the procedure. An existing Tag key is not replaced until physical confirmation.
+Ignore the separate native BTHome discovery to avoid duplicate sensors. If upgrading from v0.2.0, flash matching v0.3.0 firmware. Existing configured devices retain their keys. If the Tag has an old saved key but no HA entry, hold its button for five seconds and release to authorize re-pairing. Normal first setup needs no button. If an incomplete proposal blocks setup, retry Submit after 30–45 seconds; no restart needed.
 
-Native BTHome may also discover the same device's standard advertisements. Ignore the native BTHome discovery if you use BTHome Plus, to avoid duplicate entities.
+## Security
 
-## Supported device
+Automatic initial setup uses trust on first use (TOFU): only commission unpaired devices in a trusted environment. Ephemeral P-256 ECDH protects against passive interception, but does **not** authenticate the identity of the first controller or defend against an active nearby MITM. An unpaired Tag may be claimed by another nearby client. The derived 128-bit key is committed only after a fresh authenticated PING; commands/responses use HMAC-SHA256 truncated to 64 bits. Once paired, a physical five-second hold is required to allow a replacement key. The existing key remains valid until the replacement is saved. Telemetry and metadata are public and unauthenticated; not suitable as sole safety inputs. No independent security review.
 
-The first experimental profile is the nRF54L15 Tag. It exposes temperature, humidity, pressure, supply voltage, acceleration magnitude, button events and an RGB LED select (off plus seven colors). Sensor readings update approximately every 30 seconds. The LED property returns an authenticated acknowledgement; the LED state resets to off after device restart. Multiple presses may coalesce into one event with a press_count attribute. Sensor errors make the associated sensor unavailable.
-
-This repository distributes the Home Assistant integration only. Compatible device firmware is required separately; a standard BTHome-only device does not implement the control service. Tag firmware v0.1.0 is not supported by this commissioning flow.
-
-## Security and status
-
-- Ephemeral P-256 ECDH with public-key commitments and six-color short authentication string (about 17 bits). Physical verification is necessary to mitigate active MITM. The 128-bit derived key is stored by the Tag and HA; it is not transmitted in cleartext.
-- Commands and responses use HMAC-SHA256 truncated to 64 bits, a fresh single-use challenge and a transaction ID. No BLE link-layer encryption is required by the protocol. Standard BTHome sensor advertisements and metadata are public and unauthenticated; do not use them as sole safety-critical inputs.
-- This is v0.2.0 experimental software. Protocol unit tests and the matching firmware build passed; physical end-to-end commissioning through HA has not yet been confirmed. No independent security review has been performed.
-- Report issues here without including keys, config-entry storage, or identifying information.
+This repository distributes the HA integration only. Physical end-to-end commissioning of v0.3.0 is pending.
 
 ## Development
 
-```sh
-python3 -m unittest discover -s tests -v
-python3 -m compileall -q custom_components/bthome_plus
-```
-
-Marketplace reads the root `hacs.json` (the historical filename is still required) and installs the single integration folder. Releases are published from main after tests pass, using the manifest version. Bump the manifest version for future releases.
+Run `python3 -m unittest discover -s tests -v`. Releases are generated from the integration manifest version after tests pass.

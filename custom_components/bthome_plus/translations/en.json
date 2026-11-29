@@ -9,17 +9,12 @@
         }
       },
       "pair": {
-        "title": "Open pairing mode",
-        "description": "Hold the button on your Tag for 5 seconds and release. Its LED blinks blue. Select Submit to start automatic commissioning."
-      },
-      "confirm": {
-        "title": "Confirm the physical Tag",
-        "description": "The Tag repeats six colors with a long pause between sequences: {colors}. Compare the sequence with the actual LED. ONLY if it matches, briefly press and release the Tag button, then select Submit. If it differs, cancel and hold the Tag button for 5 seconds to start again."
+        "title": "Connect Tag",
+        "description": "Select Submit to connect automatically. No button press or color comparison is needed for a new Tag. Only connect a device you own in a trusted environment. If it already belongs to another controller, hold its button for 5 seconds to authorize re-pairing."
       }
     },
     "error": {
-      "cannot_connect": "Could not start pairing. Hold the button for 5 seconds, release and try again. Check the active Bluetooth proxy.",
-      "not_confirmed": "Pairing was not confirmed. Compare the colors, press and release the Tag button, then try again. If the 2-minute window expired, cancel and start again."
+      "cannot_connect": "Connection failed. Check that the Tag is powered and near an active Bluetooth proxy. Try Submit again; incomplete proposals expire after 30–45 seconds. Tag firmware v0.3.0 or newer is required."
     },
     "abort": {
       "already_configured": "Device already configured.",

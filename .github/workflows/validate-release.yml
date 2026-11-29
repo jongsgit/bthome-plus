@@ -55,5 +55,5 @@ jobs:
           if gh release view "$version" >/dev/null 2>&1; then
             echo "Release $version already exists"
           else
-            gh release create "$version" --target "$GITHUB_SHA" --title "BTHome Plus $version" --notes "Experimental integration for compatible BTHome Plus Tag firmware. Physical button commissioning with automatic ECDH key establishment and LED sequence comparison. Home Assistant 2026.11+ required. Protocol tests passed; physical end-to-end testing still pending. See README for installation and security limitations."
+            gh release create "$version" --target "$GITHUB_SHA" --title "BTHome Plus $version" --notes "Experimental integration for compatible BTHome Plus Tag firmware. Automatic first commissioning with ECDH and authenticated PING; physical re-pair only. TOFU, use a trusted radio environment. Home Assistant 2026.11+ required. Protocol tests passed; physical end-to-end testing still pending. See README for installation and security limitations."
           fi

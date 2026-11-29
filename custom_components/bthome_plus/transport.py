@@ -10,18 +10,20 @@ async def exchange(hass,address,key,op=0,prop=0,value=b""):
         raise RuntimeError("Tag is not reachable via an active Bluetooth proxy")
     client=await establish_connection(BleakClientWithServiceCache,device,"BTHome Plus")
     try:
-        schema=bytes(await client.read_gatt_char(SCHEMA))
-        if len(schema)!=4 or schema[0]!=1 or schema[1]!=1:
-            raise ValueError("Unsupported profile")
-        nonce=bytes(await client.read_gatt_char(CHALLENGE))
-        tx=secrets.randbits(32)
-        await client.write_gatt_char(COMMAND,command(key,nonce,op,prop,tx,value),response=True)
-        result=reply(key,nonce,bytes(await client.read_gatt_char(RESPONSE)),prop,tx)
-        return result
+        return await exchange_connected(client,key,op,prop,value)
     finally:
         await client.disconnect()
 
-async def propose_pair(hass,address):
+async def exchange_connected(client,key,op=0,prop=0,value=b""):
+    schema=bytes(await client.read_gatt_char(SCHEMA))
+    if len(schema)!=4 or schema[0]!=1 or schema[1]!=1:
+        raise ValueError("Unsupported profile")
+    nonce=bytes(await client.read_gatt_char(CHALLENGE))
+    tx=secrets.randbits(32)
+    await client.write_gatt_char(COMMAND,command(key,nonce,op,prop,tx,value),response=True)
+    return reply(key,nonce,bytes(await client.read_gatt_char(RESPONSE)),prop,tx)
+
+async def propose_pair(hass,address,remember):
     import hmac
     from cryptography.hazmat.primitives.asymmetric import ec
     from cryptography.hazmat.primitives.serialization import Encoding,PublicFormat
@@ -31,8 +33,10 @@ async def propose_pair(hass,address):
     client=await establish_connection(BleakClientWithServiceCache,device,"BTHome Plus",use_services_cache=False)
     try:
         schema=bytes(await client.read_gatt_char(SCHEMA))
-        if len(schema)!=4 or schema[0]!=1 or schema[1]!=1 or (schema[3]&0x7f)!=1:
-            raise RuntimeError("Open a fresh commissioning window")
+        if len(schema)!=4 or schema[0]!=1 or schema[1]!=1 or not (schema[3]&0x40):
+            raise RuntimeError("Tag firmware v0.3.0 or newer required")
+        if (schema[3]&0x3f)!=1:
+            raise RuntimeError("Tag is paired or a proposal is pending")
         private=ec.generate_private_key(ec.SECP256R1())
         public=private.public_key().public_bytes(Encoding.X962,PublicFormat.UncompressedPoint)
         await client.write_gatt_char(PAIR_WRITE,b"\xff"+commitment(public),response=True)
@@ -46,6 +50,10 @@ async def propose_pair(hass,address):
         if not hmac.compare_digest(commitment(peer),peer_commit):raise ValueError("Tag commitment mismatch")
         peer_key=ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(),peer)
         shared=private.exchange(ec.ECDH(),peer_key)
-        return derive_pair(shared,public,peer)
+        key,_=derive_pair(shared,public,peer)
+        # Keep the candidate in the flow even if the final acknowledgement is lost.
+        remember(key)
+        await exchange_connected(client,key)
+        return key
     finally:
         await client.disconnect()
