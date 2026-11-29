@@ -27,7 +27,8 @@ class Node:
         report=metadata(info.service_data.get(UUID))
         if report and info.time>self.last_meta:
             previous=self.report;self.report=report;self.last_meta=info.time
-            if info.time>=self.last_write:self.color=report.color
+            if info.time>=self.last_write and (previous is None or previous.boot!=report.boot or previous.color!=report.color):
+                self.color=report.color
             if previous and previous.boot==report.boot:
                 delta=(report.presses-previous.presses)&0xffff
                 if 0<delta<0x8000 and info.time>=self.started:
@@ -52,7 +53,7 @@ class Node:
                     value=await exchange(self.hass,self.address,self.key,1,1,bytes([COLORS.index(color)]))
                 if len(value)!=1 or value[0]!=COLORS.index(color):raise ValueError("RGB acknowledgement mismatch")
             except Exception as exc:
-                raise HomeAssistantError(f"Tag command failed: {exc}") from exc
+                raise HomeAssistantError(f"Tag command failed: {type(exc).__name__}: {exc}") from exc
             self.color=value[0];self.last_write=self.hass.loop.time();self.publish()
 
 async def async_setup_entry(hass,entry):

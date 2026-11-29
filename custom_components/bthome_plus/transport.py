@@ -1,5 +1,9 @@
 """Short authenticated GATT transactions through HA Bluetooth proxies."""
 import secrets
+import logging
+from time import monotonic
+
+_LOGGER=logging.getLogger(__name__)
 from bleak_retry_connector import BleakClientWithServiceCache, establish_connection
 from homeassistant.components import bluetooth
 from .protocol import SCHEMA,CHALLENGE,COMMAND,RESPONSE,command,reply
@@ -8,16 +12,31 @@ async def exchange(hass,address,key,op=0,prop=0,value=b""):
     device=bluetooth.async_ble_device_from_address(hass,address,connectable=True)
     if device is None:
         raise RuntimeError("Tag is not reachable via an active Bluetooth proxy")
-    client=await establish_connection(BleakClientWithServiceCache,device,"BTHome Plus")
+    start=monotonic()
+    client=None
+    stage="connect"
     try:
-        return await exchange_connected(client,key,op,prop,value)
+        client=await establish_connection(BleakClientWithServiceCache,device,"BTHome Plus")
+        connected=monotonic()
+        stage="authenticated command"
+        result=await exchange_connected(client,key,op,prop,value)
+        done=monotonic()
+        _LOGGER.info("BTHP %s op=%d connect=%.0f ms GATT=%.0f ms",address,op,(connected-start)*1000,(done-connected)*1000)
+        return result
+    except BaseException as exc:
+        _LOGGER.warning("BTHP %s %s failed after %.0f ms: %s",address,stage,(monotonic()-start)*1000,type(exc).__name__)
+        raise
     finally:
-        await client.disconnect()
+        if client is not None:
+            before=monotonic()
+            try:
+                await client.disconnect()
+            finally:
+                _LOGGER.info("BTHP %s disconnect=%.0f ms",address,(monotonic()-before)*1000)
 
 async def exchange_connected(client,key,op=0,prop=0,value=b""):
-    schema=bytes(await client.read_gatt_char(SCHEMA))
-    if len(schema)!=4 or schema[0]!=1 or schema[1]!=1:
-        raise ValueError("Unsupported profile")
+    # The profile is validated during commissioning. The authenticated reply
+    # still validates the protocol version and transaction ID on every command.
     nonce=bytes(await client.read_gatt_char(CHALLENGE))
     tx=secrets.randbits(32)
     await client.write_gatt_char(COMMAND,command(key,nonce,op,prop,tx,value),response=True)

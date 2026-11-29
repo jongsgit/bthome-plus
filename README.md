@@ -4,20 +4,24 @@ Bidirectional Bluetooth for Home Assistant: standard BTHome v2 sensor advertisem
 
 ## Install
 
-Requires HA 2026.11+ and matching Tag firmware v0.3.0.
+Requires HA 2026.11+ and matching Tag firmware v0.3.1.
 
 1. In Settings → Marketplace, add https://github.com/jongsgit/bthome-plus and install/update BTHome Plus. Restart HA if requested.
 2. Power a new/unpaired Tag. Select **Add** on the discovered BTHome Plus device and **Submit**. Automatic commissioning completes in one flow with no Tag button press, color comparison, YAML or bindkey entry.
 3. The device exposes temperature, humidity, pressure, voltage, acceleration, button events and RGB LED control.
 
-Ignore the separate native BTHome discovery to avoid duplicate sensors. If upgrading from v0.2.0, flash matching v0.3.0 firmware. Existing configured devices retain their keys. If the Tag has an old saved key but no HA entry, hold its button for five seconds and release to authorize re-pairing. Normal first setup needs no button. If an incomplete proposal blocks setup, retry Submit after 30–45 seconds; no restart needed.
+Ignore the separate native BTHome discovery to avoid duplicate sensors. If upgrading from v0.2.0, flash matching v0.3.1 firmware. Existing configured devices retain their keys. If the Tag has an old saved key but no HA entry, hold its button for five seconds and release to authorize re-pairing. Normal first setup needs no button. If an incomplete proposal blocks setup, retry Submit after 30–45 seconds; no restart needed.
 
 ## Security
 
 Automatic initial setup uses trust on first use (TOFU): only commission unpaired devices in a trusted environment. Ephemeral P-256 ECDH protects against passive interception, but does **not** authenticate the identity of the first controller or defend against an active nearby MITM. An unpaired Tag may be claimed by another nearby client. The derived 128-bit key is committed only after a fresh authenticated PING; commands/responses use HMAC-SHA256 truncated to 64 bits. Once paired, a physical five-second hold is required to allow a replacement key. The existing key remains valid until the replacement is saved. Telemetry and metadata are public and unauthenticated; not suitable as sole safety inputs. No independent security review.
 
-This repository distributes the HA integration only. Physical end-to-end commissioning of v0.3.0 is pending.
+This repository distributes the HA integration only. Physical end-to-end commissioning of v0.3.1 is pending.
 
 ## Development
 
 Run `python3 -m unittest discover -s tests -v`. Releases are generated from the integration manifest version after tests pass.
+
+## Responsive prototype (0.3.1)
+
+Connectable advertising uses a 100–120 ms interval; telemetry and metadata alternate every 400 ms. Button events immediately prioritize the metadata counter. Advertising is rescheduled promptly after disconnect. This bench profile increases radio activity and is not intended as the final coin-cell power configuration. Existing keys and wire format are unchanged; HA 0.3.1 also supports previously commissioned v0.3.0 devices. HA logs connection, GATT and disconnect durations for commands. Actual end-to-end latency depends on proxy scheduling and RF conditions.
