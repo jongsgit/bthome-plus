@@ -1,0 +1,20 @@
+{
+  "domain": "bthome_plus",
+  "name": "BTHome Plus (experimental)",
+  "version": "0.2.0",
+  "config_flow": true,
+  "bluetooth": [
+    {
+      "service_data_uuid": "5eaf1000-7652-4e8a-9f02-b3cb3d8b5120",
+      "connectable": true
+    }
+  ],
+  "dependencies": [
+    "bluetooth"
+  ],
+  "documentation": "https://github.com/jongsgit/bthome-plus",
+  "codeowners": [],
+  "iot_class": "local_push",
+  "requirements": [],
+  "issue_tracker": "https://github.com/jongsgit/bthome-plus/issues"
+}

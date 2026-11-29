@@ -1,0 +1,59 @@
+name: Validate and release
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Protocol tests
+        run: |
+          python -m unittest discover -s tests -v
+          python -m compileall -q custom_components/bthome_plus
+      - name: Validate Marketplace structure
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import re
+          root=Path("custom_components")
+          assert [p.name for p in root.iterdir() if p.is_dir()]==["bthome_plus"]
+          component=root/"bthome_plus"
+          m=json.loads((component/"manifest.json").read_text())
+          h=json.loads(Path("hacs.json").read_text())
+          assert m["domain"]==component.name
+          assert re.fullmatch(r"\d+\.\d+\.\d+",m["version"])
+          assert m["config_flow"] and m["bluetooth"]
+          assert h["name"]=="BTHome Plus" and h["homeassistant"]=="2026.11.0"
+          assert m["documentation"]=="https://github.com/jongsgit/bthome-plus"
+          for file in ("__init__.py","config_flow.py","protocol.py","transport.py","sensor.py","event.py","select.py","translations/en.json"):
+              assert (component/file).is_file(),file
+          assert json.loads((component/"strings.json").read_text())==json.loads((component/"translations/en.json").read_text())
+          print("Marketplace structure and manifest passed")
+          PY
+  release:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish manifest version if new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(python3 -c 'import json; print(json.load(open("custom_components/bthome_plus/manifest.json"))["version"])')
+          if gh release view "$version" >/dev/null 2>&1; then
+            echo "Release $version already exists"
+          else
+            gh release create "$version" --target "$GITHUB_SHA" --title "BTHome Plus $version" --notes "Experimental integration for compatible BTHome Plus Tag firmware. Physical button commissioning with automatic ECDH key establishment and LED sequence comparison. Home Assistant 2026.11+ required. Protocol tests passed; physical end-to-end testing still pending. See README for installation and security limitations."
+          fi

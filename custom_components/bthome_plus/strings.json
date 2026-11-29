@@ -1,0 +1,31 @@
+{
+  "config": {
+    "flow_title": "BTHome Plus: {name}",
+    "step": {
+      "user": {
+        "title": "Choose a BTHome Plus device",
+        "data": {
+          "address": "Device"
+        }
+      },
+      "pair": {
+        "title": "Open pairing mode",
+        "description": "Hold the button on your Tag for 5 seconds and release. Its LED blinks blue. Select Submit to start automatic commissioning."
+      },
+      "confirm": {
+        "title": "Confirm the physical Tag",
+        "description": "The Tag repeats six colors with a long pause between sequences: {colors}. Compare the sequence with the actual LED. ONLY if it matches, briefly press and release the Tag button, then select Submit. If it differs, cancel and hold the Tag button for 5 seconds to start again."
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not start pairing. Hold the button for 5 seconds, release and try again. Check the active Bluetooth proxy.",
+      "not_confirmed": "Pairing was not confirmed. Compare the colors, press and release the Tag button, then try again. If the 2-minute window expired, cancel and start again."
+    },
+    "abort": {
+      "already_configured": "Device already configured.",
+      "already_in_progress": "Device setup is already in progress.",
+      "no_devices_found": "No supported device discovered.",
+      "not_supported": "Unsupported BTHome Plus device."
+    }
+  }
+}
