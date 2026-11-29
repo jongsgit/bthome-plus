@@ -2,6 +2,8 @@
 
 Bidirectional Bluetooth for Home Assistant: standard BTHome v2 sensor advertisements and authenticated GATT control. Independent experimental project.
 
+**Project paused:** the proof of concept works, but interactive response and event delivery are not acceptable yet. See the [experiment retrospective and alternatives](docs/experiment-retrospective.md) before extending this design.
+
 ## Install
 
 Requires HA 2026.11+ and matching Tag firmware v0.3.1.
@@ -16,7 +18,7 @@ Ignore the separate native BTHome discovery to avoid duplicate sensors. If upgra
 
 Automatic initial setup uses trust on first use (TOFU): only commission unpaired devices in a trusted environment. Ephemeral P-256 ECDH protects against passive interception, but does **not** authenticate the identity of the first controller or defend against an active nearby MITM. An unpaired Tag may be claimed by another nearby client. The derived 128-bit key is committed only after a fresh authenticated PING; commands/responses use HMAC-SHA256 truncated to 64 bits. Once paired, a physical five-second hold is required to allow a replacement key. The existing key remains valid until the replacement is saved. Telemetry and metadata are public and unauthenticated; not suitable as sole safety inputs. No independent security review.
 
-This repository distributes the HA integration only. Physical end-to-end commissioning of v0.3.1 is pending.
+This repository distributes the HA integration only. Physical commissioning and bidirectional operation have been demonstrated with HA 0.3.2 and Tag firmware 0.3.1, but latency and event reliability remain unacceptable for interactive use.
 
 ## Development
 
