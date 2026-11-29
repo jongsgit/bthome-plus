@@ -10,11 +10,15 @@
       },
       "pair": {
         "title": "Connect Tag",
-        "description": "Select Submit to connect automatically. No button press or color comparison is needed for a new Tag. Only connect a device you own in a trusted environment. If it already belongs to another controller, hold its button for 5 seconds to authorize re-pairing."
+        "description": "Select Submit to connect automatically. No button press or color comparison is needed for a new Tag. Only connect a device you own in a trusted environment. If it already belongs to another controller, hold its button for 5 seconds to authorize re-pairing.\n\n{detail}"
       }
     },
     "error": {
-      "cannot_connect": "Connection failed. Check that the Tag is powered and near an active Bluetooth proxy. Try Submit again; incomplete proposals expire after 30–45 seconds. Tag firmware v0.3.0 or newer is required."
+      "link_failed": "Could not establish a Bluetooth connection. See the stage details above.",
+      "pairing_failed": "The Bluetooth connection opened, but commissioning failed. See the stage details above.",
+      "unsupported_firmware": "Unsupported Tag firmware.",
+      "pending": "A previous proposal is still pending. Retry after it expires.",
+      "already_paired": "The Tag already has an owner. If you own it, hold its button for five seconds and release to authorize re-pairing."
     },
     "abort": {
       "already_configured": "Device already configured.",

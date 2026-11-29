@@ -25,3 +25,7 @@ Run `python3 -m unittest discover -s tests -v`. Releases are generated from the 
 ## Responsive prototype (0.3.1)
 
 Connectable advertising uses a 100–120 ms interval; telemetry and metadata alternate every 400 ms. Button events immediately prioritize the metadata counter. Advertising is rescheduled promptly after disconnect. This bench profile increases radio activity and is not intended as the final coin-cell power configuration. Existing keys and wire format are unchanged; HA 0.3.1 also supports previously commissioned v0.3.0 devices. HA logs connection, GATT and disconnect durations for commands. Actual end-to-end latency depends on proxy scheduling and RF conditions.
+
+## HA 0.3.2 recovery
+
+HA-only update; retain Tag firmware 0.3.1. Read live pairing state on the same connection before choosing new ECDH or candidate-key recovery. Discard a stale candidate when the device is ready for a new proposal. Report stage-specific errors and log per-stage timings. Disconnect failures do not invalidate an authenticated success. No firmware or wire-format changes. If a flow is abandoned after the Tag saves a key, physical re-pair may still be required. Integration tests simulate state and connection cleanup; actual radio stability remains to be verified.
